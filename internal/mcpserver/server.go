@@ -34,12 +34,18 @@ type Deps struct {
 	// planning and navigation (see the provenance package). False by default:
 	// then every data response says airworthy: false, carries a NOT_AIRWORTHY
 	// warning, and the tool descriptions say so (the guide's text starts with the
-	// NOT AIRWORTHY sentence).
+	// NOT AIRWORTHY sentence). When true, the descriptions and the guide start
+	// with the SUPPLEMENTARY SOURCE sentence instead: airworthy data is still
+	// never to be a pilot's only source.
 	Airworthy bool
 	Now       func() time.Time
 }
 
 const notAirworthyText = "NOT AIRWORTHY: this server's data may come from test environments or be otherwise unsuitable. Do not use it for flight planning or navigation."
+
+// supplementaryText leads the server instructions, every tool description and
+// the guide when the server is airworthy (docs/DESIGN.md §5.6, §9).
+const supplementaryText = "SUPPLEMENTARY SOURCE: this server is not an official briefing source, and its data may be incomplete, delayed or wrong. Do not use it as the only source for flight planning or navigation; use it alongside an official briefing."
 
 // mark adds the NOT_AIRWORTHY warning unless the server is airworthy.
 func (d Deps) mark(issues []provenance.Issue) []provenance.Issue {
@@ -49,11 +55,12 @@ func (d Deps) mark(issues []provenance.Issue) []provenance.Issue {
 	return append(issues, provenance.Issue{Code: provenance.NotAirworthy, Severity: provenance.Warning, Message: notAirworthyText})
 }
 
-// describe prefixes a tool or server description when the server is not
-// airworthy, so an agent sees it before calling anything.
+// describe prefixes a tool or server description with the NOT AIRWORTHY
+// sentence, or the SUPPLEMENTARY SOURCE one when the server is airworthy, so
+// an agent sees it before calling anything.
 func (d Deps) describe(s string) string {
 	if d.Airworthy {
-		return s
+		return supplementaryText + " " + s
 	}
 	return notAirworthyText + " " + s
 }

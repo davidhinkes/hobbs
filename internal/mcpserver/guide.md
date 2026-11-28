@@ -22,6 +22,7 @@ Use the times, altitudes and places in each record to decide. Leave out what can
 ## 5. Never leave out
 At the top, in one line each, only when it applies:
 - the data is not airworthy (`airworthy` is false): say it is not for flight;
+- the data is airworthy (`airworthy` is true): say this is a supplementary source, not an official briefing, and not to be the only source for the flight;
 - any data pull that failed or was partial, and what is missing because of it;
 - flight restriction outlines are not available here: the pilot must check the FAA's TFR site.
 

@@ -17,15 +17,18 @@ func TestBriefingGuideIsReturnedAsText(t *testing.T) {
 			t.Fatalf("airworthy=%v: err=%v isError=%v", airworthy, err, res != nil && res.IsError)
 		}
 		got := text(res)
-		want := guideText
+		want := supplementaryText + "\n\n" + guideText // the heading must start its own line
 		if !airworthy {
-			want = notAirworthyText + "\n\n" + guideText // the heading must start its own line
+			want = notAirworthyText + "\n\n" + guideText
 		}
 		if got != want {
 			t.Errorf("airworthy=%v: response is not the whole guide (len %d, want %d)", airworthy, len(got), len(want))
 		}
 		if strings.HasPrefix(got, "NOT AIRWORTHY") == airworthy {
 			t.Errorf("airworthy=%v: NOT AIRWORTHY prefix is wrong: %.60q", airworthy, got)
+		}
+		if strings.HasPrefix(got, "SUPPLEMENTARY SOURCE") != airworthy {
+			t.Errorf("airworthy=%v: SUPPLEMENTARY SOURCE prefix is wrong: %.60q", airworthy, got)
 		}
 	}
 }
