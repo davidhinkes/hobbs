@@ -6,7 +6,7 @@ An MCP server that makes official US aviation data available to AI agents: NOTAM
 
 The server only makes data available (uniform, consistent, available). It does not decide what is relevant to a flight; see `docs/DESIGN.md` §2.
 
-**Hosted:** `https://hobbs.up.railway.app/mcp` (Streamable HTTP, open, no authentication). It serves NOTAMs from the FAA's **staging** environment, so every data response says `"airworthy": false`.
+**Hosted:** `https://hobbs.up.railway.app/mcp` (Streamable HTTP, open, no authentication). Since 2026-11-28 it serves NOTAMs from the FAA's **production** NMS-API. It is still started without `-airworthy`, so every data response says `"airworthy": false`.
 
 ## Tools
 
@@ -65,7 +65,7 @@ Example MCP client configuration (stdio):
 
 The repo has a `Dockerfile`. On Railway, deploy it from GitHub and set:
 
-- **Start command:** `/usr/local/bin/hobbs -http :8080 -nms-url https://api-staging.cgifederal-aim.com` (drop `-nms-url` for weather only)
+- **Start command:** `/usr/local/bin/hobbs -http :8080 -nms-url https://api-nms.aim.faa.gov -nms-rate 0.5` (production NMS since 2026-11-28; drop `-nms-url` for weather only). `-nms-rate` is per process: with 2 replicas, 0.5 keeps the service at 1 NMS request per second in total
 - **Public domain** targeting port `8080`; the MCP endpoint is `https://<domain>/mcp`
 - **Health check:** `/healthz`
 - **Variables (secrets):** `HOBBS_NMS_CLIENT_ID`, `HOBBS_NMS_CLIENT_SECRET` (only with `-nms-url`)
