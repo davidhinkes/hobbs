@@ -18,11 +18,12 @@ var guideText string
 // dummy argument still gets the guide instead of a validation error.
 type GuideInput map[string]any
 
-// guide is the guide text, led by the NOT AIRWORTHY sentence on a line of its
-// own when the server is not airworthy, so the guide's heading still renders.
+// guide is the guide text, led on a line of its own by the NOT AIRWORTHY
+// sentence, or the SUPPLEMENTARY SOURCE one when the server is airworthy, so
+// the guide's heading still renders.
 func (d Deps) guide() string {
 	if d.Airworthy {
-		return guideText
+		return supplementaryText + "\n\n" + guideText
 	}
 	return notAirworthyText + "\n\n" + guideText
 }
@@ -31,7 +32,8 @@ func (d Deps) guide() string {
 //
 // Its response is plain text, not a provenance envelope: the guide is hobbs's
 // own advice on method, not data from a source, and provenance.New refuses an
-// envelope with no source (docs/DESIGN.md §5.2). It still carries the NOT AIRWORTHY sentence when the server is not
+// envelope with no source (docs/DESIGN.md §5.2). It still starts with the
+// NOT AIRWORTHY sentence, or the SUPPLEMENTARY SOURCE one when the server is
 // airworthy. It advises on method only; the server still judges no record.
 func registerGuide(srv *mcp.Server, d Deps) {
 	ann := readOnly("How to brief a pilot with this server's data")

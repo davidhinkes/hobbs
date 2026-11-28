@@ -628,9 +628,17 @@ func TestAirworthyIsOnEveryResponse(t *testing.T) {
 			if got := strings.HasPrefix(tl.Description, "NOT AIRWORTHY:"); got == airworthy {
 				t.Errorf("airworthy=%v %s: description prefixed=%v", airworthy, tl.Name, got)
 			}
+			// Airworthy still means a supplementary source, never the only one.
+			if got := strings.HasPrefix(tl.Description, supplementaryText); got != airworthy {
+				t.Errorf("airworthy=%v %s: supplementary prefix=%v", airworthy, tl.Name, got)
+			}
 		}
-		if got := strings.HasPrefix(cs.InitializeResult().Instructions, "NOT AIRWORTHY:"); got == airworthy {
+		instr := cs.InitializeResult().Instructions
+		if got := strings.HasPrefix(instr, "NOT AIRWORTHY:"); got == airworthy {
 			t.Errorf("airworthy=%v: server instructions prefixed=%v", airworthy, got)
+		}
+		if got := strings.HasPrefix(instr, supplementaryText); got != airworthy {
+			t.Errorf("airworthy=%v: server instructions supplementary prefix=%v", airworthy, got)
 		}
 	}
 }

@@ -17,7 +17,9 @@
 // complete or correct: everything is still provided as is, and completeness
 // still has to be read. Not airworthy means: do not use for flight planning
 // or navigation. A response that is not airworthy also carries a
-// NOT_AIRWORTHY warning, so it can never read as complete.
+// NOT_AIRWORTHY warning, so it can never read as complete. Airworthy still
+// means a supplementary source: the server tells agents (instructions, tool
+// descriptions, guide) never to make it a pilot's only source.
 package provenance
 
 import (
