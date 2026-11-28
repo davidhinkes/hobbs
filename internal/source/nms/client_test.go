@@ -716,3 +716,38 @@ func TestTextOnlyInUnrecognizedFormatsIsKeptAndFlagged(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// The Q-code is decoded into a group and subject (issue #19), the code itself
+// is kept, and a code we cannot decode is flagged, never guessed or dropped.
+func TestQCodeIsDecodedAndUndecodedIsFlagged(t *testing.T) {
+	rec := func(num, qc string) string {
+		return `{"type":"Feature","properties":{"coreNOTAMData":{"notam":{"id":"NMS_` + num + `","number":"` + num + `","type":"N","effectiveStart":"2026-11-01T00:00:00Z","effectiveEnd":"2026-12-01T00:00:00Z","text":"X","classification":"DOM","icaoLocation":"KLAX","selectionCode":"` + qc + `","minimumFl":"000","maximumFl":"999"},"notamTranslation":[{"type":"ICAO","formattedText":"RAW ` + num + `"}]}},"geometry":{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[-118.4,33.9]}]}}`
+	}
+	body := `{"status":"Success","data":{"geojson":[` + rec("07/265", "QOBXX") + `,` + rec("11/315", "QLPAS") + `,` +
+		rec("01/001", "QXXXX") + `,` + rec("01/002", "QMZZZ") + `,` + rec("01/003", "") + `]}}`
+	_, c := newFake(t, []byte(body))
+	snap, err := c.Query(context.Background(), Query{Location: "KLAX"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Items) != 5 {
+		t.Fatalf("items = %d; nothing may be dropped", len(snap.Items))
+	}
+	crane := byNumber(t, snap.Items, "07/265")
+	if crane.QCode != "QOBXX" || crane.QGroup != model.QGroupOtherInformation || crane.QSubject != "obstacle" {
+		t.Errorf("crane: q_code=%q q_group=%q q_subject=%q", crane.QCode, crane.QGroup, crane.QSubject)
+	}
+	if p := byNumber(t, snap.Items, "11/315"); p.QGroup != model.QGroupLighting || !strings.Contains(p.QSubject, "PAPI") {
+		t.Errorf("PAPI: q_group=%q q_subject=%q", p.QGroup, p.QSubject)
+	}
+	if x := byNumber(t, snap.Items, "01/001"); x.QGroup != model.QGroupPlainLanguage || x.QSubject != "" {
+		t.Errorf("QXXXX: q_group=%q q_subject=%q", x.QGroup, x.QSubject)
+	}
+	if u := byNumber(t, snap.Items, "01/002"); u.QCode != "QMZZZ" || u.QGroup != model.QGroupMovementArea || u.QSubject != "" {
+		t.Errorf("undecoded subject: %+v", u)
+	}
+	is := issue(snap.Issues, provenance.QCodeUndecoded)
+	if is == nil || is.Severity != provenance.Info || len(is.Refs) != 1 || is.Refs[0] != "01/002" {
+		t.Errorf("Q_CODE_UNDECODED = %+v; want info, refs [01/002]", is)
+	}
+}

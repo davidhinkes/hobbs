@@ -55,7 +55,7 @@ func TestBriefingGuideNamesWhatExists(t *testing.T) {
 			t.Errorf("data tool input has no %s property, but the guide names it", prop)
 		}
 	}
-	for _, must := range []string{"get_flight_briefing_data", "`centers`", "`completeness.status`", "`airworthy`", "up to 10", "go/no-go"} {
+	for _, must := range []string{"get_flight_briefing_data", "`centers`", "`completeness.status`", "`airworthy`", "up to 10", "go/no-go", "`notam_counts`", "`q_group`", "`q_subject`", "Read every NOTAM"} {
 		if !strings.Contains(guideText, must) {
 			t.Errorf("guide lacks %q", must)
 		}
@@ -64,6 +64,13 @@ func TestBriefingGuideNamesWhatExists(t *testing.T) {
 	_, r := call(t, cs, "get_flight_briefing_data", map[string]any{"airports": []string{"KIAD"}, "include": []string{"cwas"}})
 	if r.Airworthy == nil || r.Completeness.Status == "" {
 		t.Error("the envelope has no airworthy or completeness.status field, but the guide names them")
+	}
+	// So are the NOTAM fields it names.
+	_, r = call(t, cs, "get_flight_briefing_data", map[string]any{"airports": []string{"KIAD"}, "include": []string{"notams"}})
+	for _, field := range []string{`"notam_counts"`, `"q_group"`, `"q_subject"`} {
+		if !strings.Contains(string(r.Data), field) {
+			t.Errorf("the NOTAM data has no %s field, but the guide names it", field)
+		}
 	}
 }
 

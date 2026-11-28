@@ -367,6 +367,7 @@ func parseFeature(raw json.RawMessage) (model.Notam, *note) {
 	if a.ID == "" {
 		a.ID = a.NMSID
 	}
+	a.QGroup, a.QSubject, _ = model.DecodeQCode(a.QCode)
 	if a.Location == "" {
 		a.Location = string(r.Location)
 	}

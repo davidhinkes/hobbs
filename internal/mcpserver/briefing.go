@@ -55,6 +55,7 @@ type briefingData struct {
 	Translation   []translationEntry     `json:"translation"`
 	Locations     *locationsInfo         `json:"locations,omitempty"`
 	OmittedFields []string               `json:"omitted_fields"`
+	NotamCounts   []notamCount           `json:"notam_counts,omitempty"`
 	NOTAMs        *[]model.Notam         `json:"notams,omitempty"`
 	METARs        *[]model.StationReport `json:"metars,omitempty"`
 	TAFs          *[]model.StationReport `json:"tafs,omitempty"`
@@ -88,7 +89,7 @@ func registerBriefing(srv *mcp.Server, d Deps) {
 		Description: d.describe("Returns, in one call, the official data for a flight's airports: NOTAMs from the FAA NOTAM Management Service (NMS-API), METARs (including SPECIs) and TAFs as published by the NOAA Aviation Weather Center (AWC), and the AWC's weather advisories (SIGMET, graphical AIRMET, international SIGMET, CWA), each in its own sublist. " + guidePointer + " " + liveDataRule + " " +
 			"Give airports as 4-character ICAO identifiers (KSMO, not SMO; the server never adds a K), and optionally centers: en-route centers (e.g. ZAB) the flight also crosses, used for NOTAMs only; include chooses the sublists (default all). " +
 			"NOTAMs are asked for each airport and center; the en-route center the FAA lists on their NOTAMs is added and named under locations.added. Centers between the airports are never inferred: list any other center the flight crosses. " +
-			"Each NOTAM's raw_text is its ICAO rendering (raw_format icao_notam) when the FAA supplied one, else the US domestic one (us_notam); any other rendering is in translations. " +
+			"Each NOTAM's q_group and q_subject decode its own ICAO Q-code (e.g. other_information / obstacle for QOBXX; plain_language for QXXXX, whose code says nothing); notam_counts gives, per location queried, how many NOTAMs came back in each q_group. Use them to find records and to check that none was missed, never to skip one. Each NOTAM's raw_text is its ICAO rendering (raw_format icao_notam) when the FAA supplied one, else the US domestic one (us_notam); any other rendering is in translations. " +
 			"NOTAMs for temporary flight restrictions appear as FDC NOTAMs with their text and dates, but the FAA's TFR outlines are not available from this source, so their geometry may be missing or only a point. " +
 			"METARs and TAFs are returned as published by AWC (raw_format metar or taf), with AWC's decoded fields in details; fltCat in a report's details is AWC's flight category, not computed by hobbs. A requested airport with no report is flagged STATION_NO_DATA. " +
 			"The advisories are the full national sets, not filtered by airport or route. translation lists, per source, the parameters sent for the airports and centers given and which parts of the input it did not use; the implied centers the server adds for NOTAMs are named under locations.added and in provenance, not in translation. " +
@@ -247,7 +248,7 @@ func briefingHandler(ctx context.Context, d Deps, in BriefingInput) (*mcp.CallTo
 	)
 
 	if want["notams"] {
-		data.Locations, data.NOTAMs = notams.Locations, &notams.NOTAMs
+		data.Locations, data.NOTAMs, data.NotamCounts = notams.Locations, &notams.NOTAMs, notams.Counts
 		sources, issues = append(sources, notams.Sources...), append(issues, notams.Issues...)
 		notConsulted = append(notConsulted, notams.NotConsulted...)
 		if d.NMS == nil {

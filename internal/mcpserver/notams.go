@@ -42,6 +42,45 @@ type addedCenter struct {
 	Refs     []string `json:"refs"`      // some of those NOTAMs
 }
 
+// notamCount is how many NOTAMs one query returned, in total and per Q-code
+// group (model.DecodeQCode; "no_q_code" when a record has none), so a client
+// can see a whole category it has not read (issue #19). Counts describe what
+// came back; they rank and drop nothing. A failed query says failed, with no
+// counts, so it never reads as zero.
+type notamCount struct {
+	Location string         `json:"location"`
+	Failed   bool           `json:"failed,omitempty"`
+	Total    *int           `json:"total,omitempty"`
+	ByGroup  map[string]int `json:"by_q_group,omitempty"`
+}
+
+// noQCode is the by_q_group key for NOTAMs that carry no Q-code.
+const noQCode = "no_q_code"
+
+// countNotams counts each query's records, in query order.
+func countNotams(fetches []fetch) []notamCount {
+	out := make([]notamCount, 0, len(fetches))
+	for _, f := range fetches {
+		c := notamCount{Location: f.location}
+		if f.err != nil {
+			c.Failed = true
+			out = append(out, c)
+			continue
+		}
+		total := len(f.snap.Items)
+		c.Total, c.ByGroup = &total, map[string]int{}
+		for _, n := range f.snap.Items {
+			g := n.QGroup
+			if g == "" {
+				g = noQCode
+			}
+			c.ByGroup[g]++
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
 // fetch is one query to the FAA and its outcome.
 type fetch struct {
 	location string // "" when the call used no locations
@@ -63,6 +102,7 @@ func (f fetch) sourceID() string {
 // leaving out geometry); callers do that on NOTAMs.
 type notamResult struct {
 	NOTAMs       []model.Notam     // merged in query order, each NOTAM once, ReturnedFor set
+	Counts       []notamCount      // per query, in query order; nil when the source is not enabled
 	Locations    *locationsInfo    // nil when the call used no locations
 	Applied      map[string]string // filters the FAA applied, including "location"; nil when the source is not enabled
 	Sources      []provenance.Source
@@ -142,6 +182,7 @@ func collectNotams(ctx context.Context, d Deps, base nms.Query, locs []string, a
 		}
 	}
 
+	res.Counts = countNotams(fetches)
 	res.Applied = base.Applied()
 	if res.Locations != nil {
 		all := locs

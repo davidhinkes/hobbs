@@ -409,7 +409,7 @@ func features(data json.RawMessage) ([]json.RawMessage, error) {
 
 func (c *Client) build(snap *source.Snapshot[model.Notam], feats []json.RawMessage) {
 	snap.Source.RecordsInFeed = len(feats)
-	var parseFail, noGeom, noAlt, sched []string
+	var parseFail, noGeom, noAlt, sched, undecoded []string
 	var newest time.Time
 	for i, raw := range feats {
 		a, n := parseFeature(raw)
@@ -433,6 +433,11 @@ func (c *Client) build(snap *source.Snapshot[model.Notam], feats []json.RawMessa
 		}
 		if a.Schedule != "" {
 			sched = append(sched, a.ID)
+		}
+		if a.QCode != "" {
+			if _, _, ok := model.DecodeQCode(a.QCode); !ok {
+				undecoded = append(undecoded, a.ID)
+			}
 		}
 		if a.LastUpdated != nil && a.LastUpdated.After(newest) {
 			newest = *a.LastUpdated
@@ -458,6 +463,8 @@ func (c *Client) build(snap *source.Snapshot[model.Notam], feats []json.RawMessa
 		fmt.Sprintf("%d NOTAM(s) have no usable geometry as published", len(noGeom)))
 	snap.Issues = source.AppendIssue(snap.Issues, SourceID, provenance.ScheduleUnevaluable, provenance.Warning, sched,
 		fmt.Sprintf("%d NOTAM(s) carry a schedule that the server does not interpret; see the schedule field", len(sched)))
+	snap.Issues = source.AppendIssue(snap.Issues, SourceID, provenance.QCodeUndecoded, provenance.Info, undecoded,
+		fmt.Sprintf("%d NOTAM(s) carry a Q-code that is not in the ICAO table the server decodes; q_code is kept, q_subject is empty", len(undecoded)))
 	snap.Issues = source.AppendIssue(snap.Issues, SourceID, provenance.AltitudeUnknown, provenance.Info, noAlt,
 		fmt.Sprintf("%d NOTAM(s) state no vertical limits", len(noAlt)))
 }
