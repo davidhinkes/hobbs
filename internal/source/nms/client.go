@@ -56,8 +56,8 @@ type Config struct {
 	RatePerSecond float64
 }
 
-// NMS-API hosts (scheme and host only), from the FAA's OpenAPI spec. Only
-// staging has been verified; the production host is as the spec gives it.
+// NMS-API hosts (scheme and host only), from the FAA's OpenAPI spec. Both
+// are verified: staging since 2026-11-22, production since 2026-11-28.
 const (
 	StagingHost    = "https://api-staging.cgifederal-aim.com"
 	ProductionHost = "https://api-nms.aim.faa.gov"
