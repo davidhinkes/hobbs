@@ -24,6 +24,12 @@ type Notam struct {
 	FIR      string `json:"fir,omitempty"`
 	// QCode is the ICAO Q-code (item Q), when present.
 	QCode string `json:"q_code,omitempty"`
+	// QGroup and QSubject decode QCode's subject (DecodeQCode): what the
+	// originator coded the NOTAM as being about, e.g. other_information /
+	// obstacle for QOBXX. A label, never a filter: QXXXX (plain_language) says
+	// nothing, and an undecoded subject leaves QSubject empty.
+	QGroup   string `json:"q_group,omitempty"`
+	QSubject string `json:"q_subject,omitempty"`
 
 	// EffectiveFrom is nil only if the upstream gave none. EffectiveTo is nil
 	// for permanent or unstated; check Permanent and Estimated.

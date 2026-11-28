@@ -91,6 +91,9 @@ const (
 	AltitudeAssumed      Code = "ALTITUDE_ASSUMED"
 	NotAirworthy         Code = "NOT_AIRWORTHY"
 	CenterNotImplied     Code = "CENTER_NOT_IMPLIED"
+	// QCodeUndecoded: a record's Q-code is not in the ICAO table we decode
+	// (model.DecodeQCode); its q_code is kept and its subject left empty.
+	QCodeUndecoded Code = "Q_CODE_UNDECODED"
 	// StationNoData: a requested station has no report in the source's answer.
 	// The source answers the same way for "no current report", "no TAF
 	// published here" and "unknown station", so this is never a confirmed none.
@@ -102,7 +105,7 @@ var knownCodes = map[Code]bool{
 	GeometryUnavailable: true, GeometryPartial: true, GeometryNotArea: true,
 	AltitudeUnknown: true, ScheduleUnevaluable: true, UpstreamFilterIgnore: true,
 	UndocumentedSource: true, ResultTruncated: true, SourceNotEnabled: true, ClockSkew: true, AltitudeAssumed: true, NotAirworthy: true,
-	CenterNotImplied: true, StationNoData: true,
+	CenterNotImplied: true, StationNoData: true, QCodeUndecoded: true,
 }
 
 // Source describes one official upstream consulted for a response.

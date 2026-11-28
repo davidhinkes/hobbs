@@ -819,3 +819,65 @@ func TestNotamKeyKeepsDifferentStubsApart(t *testing.T) {
 		t.Error("the same record must keep the same key")
 	}
 }
+
+// notam_counts gives, per query, how many NOTAMs it returned and how many in
+// each Q-code group (issue #19), so a client can see a whole category it has
+// not read. A failed query is listed as failed, never as zero.
+func TestNotamCountsPerLocationByQGroup(t *testing.T) {
+	u := newUpstreams(t)
+	u.nmsFailFor["KDCA"] = 500
+	cs := connect(t, u.deps(t, true, false))
+	_, r := call(t, cs, "get_flight_briefing_data", map[string]any{"airports": []string{"KIAD", "KDCA"}, "include": []string{"notams"}})
+	var d struct {
+		Counts []struct {
+			Location string         `json:"location"`
+			Failed   bool           `json:"failed"`
+			Total    *int           `json:"total"`
+			ByGroup  map[string]int `json:"by_q_group"`
+		} `json:"notam_counts"`
+		NOTAMs []struct {
+			QCode    string `json:"q_code"`
+			QGroup   string `json:"q_group"`
+			QSubject string `json:"q_subject"`
+		} `json:"notams"`
+	}
+	if err := json.Unmarshal(r.Data, &d); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range d.Counts {
+		got = append(got, c.Location)
+		if c.Location == "KDCA" {
+			if !c.Failed || c.Total != nil || c.ByGroup != nil {
+				t.Errorf("failed query KDCA = %+v; must say failed, with no counts", c)
+			}
+			continue
+		}
+		if c.Failed || c.Total == nil || *c.Total != 16 {
+			t.Errorf("%s = %+v; want 16 NOTAMs", c.Location, c)
+			continue
+		}
+		sum := 0
+		for _, n := range c.ByGroup {
+			sum += n
+		}
+		if sum != *c.Total {
+			t.Errorf("%s: groups sum to %d, total %d: every NOTAM must be counted once", c.Location, sum, *c.Total)
+		}
+		if c.ByGroup["other_information"] != 2 { // QOBXX and QOBCE in the fixture
+			t.Errorf("%s by_q_group = %v; want 2 other_information (obstacles)", c.Location, c.ByGroup)
+		}
+	}
+	if strings.Join(got, ",") != "KIAD,KDCA,ZDC" {
+		t.Errorf("notam_counts locations = %v; want every query in query order", got)
+	}
+	obst := 0
+	for _, n := range d.NOTAMs {
+		if n.QSubject == "obstacle" && n.QGroup == "other_information" && strings.HasPrefix(n.QCode, "QOB") {
+			obst++
+		}
+	}
+	if obst != 2 {
+		t.Errorf("%d NOTAMs labelled obstacle; want 2", obst)
+	}
+}
