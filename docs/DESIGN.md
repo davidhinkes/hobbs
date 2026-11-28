@@ -513,7 +513,6 @@ Open questions and known gaps, by area. When one is decided, record the decision
 
 **Sources**
 
-- **Production credentials were pasted into a chat on 2026-11-28.** The FAA's keys do not expire; asking the NOTAM Service Center (ticket INC0036972) for new ones is open.
 - **Production rate limits versus on-demand searches** (2026-11-28; production in use since the same day, first briefing without 429s, §5.5). The FAA's production limits (§5.5) are written for a local copy refreshed every 3 minutes; hobbs searches by location on each briefing. Asked of the FAA: whether searches fall under those limits, and at what rate they may be approved. If they may not, hobbs would need a local copy, which reopens "No cache" (§9) and would mean filtering by location on the server, against "filter only with the source's own filters" (§2): a decision for the maintainer.
 - **Non-US NOTAMs.** The FAA recommends saying that NMS is not the authoritative source for non-US NOTAMs (§5.5); the tool description and guide do not say so yet.
 - **The FAA's center association is loose** (§5.5). It errs toward more data, which is the safe direction; watch it on production.
